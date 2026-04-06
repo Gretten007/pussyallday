@@ -271,13 +271,13 @@
 
     <!-- Snake color -->
     <div class="form-group">
-      <label for="colSnake">Slangefarger (hode)</label>
+      <label for="colSnake">Slangefarve (hode)</label>
       <input type="color" id="colSnake" value="#e94560" />
     </div>
 
     <!-- Body color -->
     <div class="form-group">
-      <label for="colBody">Slangefarger (kropp)</label>
+      <label for="colBody">Slangefarve (kropp)</label>
       <input type="color" id="colBody" value="#0f3460" />
     </div>
 
@@ -467,10 +467,9 @@
       }
     }
 
-    render();
+    render(ts);
     raf = requestAnimationFrame(loop);
   }
-
   function tick() {
     dir = { ...nextDir };
     const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
@@ -535,12 +534,12 @@
   }
 
   // ========== RENDER ==========
-  function render() {
+  function render(ts) {
     const cs = cfg.cellSize;
     const g  = cfg.grid;
 
     // Background grid
-    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--panel').trim() || '#16213e';
+    ctx.fillStyle = cfg.colPanel;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Draw grid lines subtly
@@ -556,7 +555,7 @@
 
     // Bonus food
     if (bonusFood) {
-      const pulse = 0.7 + 0.3 * Math.sin(Date.now() / 150);
+      const pulse = 0.7 + 0.3 * Math.sin(ts / 150);
       drawFood(bonusFood, '#FFD700', '⭐', true, pulse);
     }
 
@@ -653,8 +652,14 @@
     return `#${(rr << 16 | rg << 8 | rb).toString(16).padStart(6,'0')}`;
   }
 
+  const THEME_PANEL = {
+    classic: '#16213e', forest: '#1a4a2e', candy: '#4a0080',
+    ocean: '#023e8a', retro: '#1a1a1a',
+  };
+
   function applyTheme(t) {
     document.body.className = `theme-${t}`;
+    cfg.colPanel = THEME_PANEL[t] || '#16213e';
   }
 
   // ========== GAME OVER ==========
