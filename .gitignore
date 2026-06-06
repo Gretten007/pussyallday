@@ -25,3 +25,6 @@ AI trading bot/archive/
 AI trading bot/rapporter/
 AI trading bot/data/regime_cache/
 AI trading bot/models/*.pkl
+
+# Eget, separat produktrepo
+AI trading bot/
