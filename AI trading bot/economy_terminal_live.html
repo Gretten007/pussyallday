@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Economy Terminal Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4efe7;
+  --paper: rgba(255, 251, 245, 0.9);
+  --ink: #1b2230;
+  --muted: #6b7282;
+  --line: rgba(27, 34, 48, 0.12);
+  --accent: #d3642a;
+  --accent-soft: #f2dfd1;
+  --green: #0f8b5f;
+  --red: #b4485a;
+  --navy: #24374a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Instrument Sans', sans-serif;
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0.15)),
+    radial-gradient(circle at top right, rgba(211, 100, 42, 0.18), transparent 25%),
+    linear-gradient(135deg, #efe8de 0%, #f7f3ec 55%, #ebe4d8 100%);
+}
+main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 22px;
+}
+.shell, .module, .headline {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 22px 50px rgba(51, 61, 78, 0.08);
+}
+.shell {
+  border-radius: 30px;
+  padding: 24px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 20px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 12px 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(34px, 6vw, 72px);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  max-width: 8ch;
+}
+.lede {
+  max-width: 60ch;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.status-stack {
+  min-width: 240px;
+  display: grid;
+  gap: 12px;
+}
+.status-box {
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  padding: 15px 16px;
+}
+.status-label {
+  font: 600 11px 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.status-value {
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.grid, .stats, .news-grid {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.grid { grid-template-columns: 1.15fr 0.85fr; }
+.stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.news-grid { grid-template-columns: 1.1fr 0.9fr; }
+.module {
+  border-radius: 24px;
+  padding: 18px;
+}
+.module-title {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font: 600 12px 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.stat {
+  border-radius: 22px;
+  padding: 16px;
+}
+.stat-k { color: var(--muted); font: 600 11px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.1em; }
+.stat-v { margin-top: 10px; font-size: 28px; font-weight: 700; }
+.stat-f { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.headline-list { display: grid; gap: 14px; }
+.headline {
+  border-radius: 20px;
+  padding: 16px;
+}
+.headline-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font: 600 11px 'JetBrains Mono', monospace;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.headline-title { margin: 12px 0 8px; font-size: 19px; line-height: 1.3; }
+.headline-copy { margin: 0; color: #55606f; line-height: 1.6; }
+.headline-link { display: inline-block; margin-top: 12px; color: var(--accent); text-decoration: none; font: 600 12px 'JetBrains Mono', monospace; }
+.green { color: var(--green); }
+.red { color: var(--red); }
+.error { border-color: rgba(180, 72, 90, 0.28); background: rgba(180, 72, 90, 0.07); }
+@media (max-width: 1100px) {
+  .grid, .stats, .news-grid { grid-template-columns: 1fr; }
+  .header { flex-direction: column; }
+  .status-stack { width: 100%; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="shell">
+    <div class="header">
+      <div>
+        <div class="tag">Live Economy Terminal</div>
+        <h1>Økonomi. Valuta. Makro.</h1>
+        <p class="lede">Separat makroterminal for økonomi og geopolitisk markedsovervåkning. Denne er ikke koblet til botten din, og bruker TradingView-widgets og offentlige feeds for å være live uten å kollidere med noe annet oppsett.</p>
+      </div>
+      <div class="status-stack">
+        <div class="status-box"><div class="status-label">Oppdatert</div><div class="status-value" id="eco-updated">Laster...</div></div>
+        <div class="status-box"><div class="status-label">Nyhetsfeed</div><div class="status-value" id="eco-status">Kobler til</div></div>
+      </div>
+    </div>
+    <div class="tradingview-widget-container" style="margin-top:18px;">
+      <div class="tradingview-widget-container__widget"></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+      {
+        "symbols": [
+          {"proName":"INDEX:DXY","title":"DXY"},
+          {"proName":"FX:EURUSD","title":"EUR/USD"},
+          {"proName":"FX:USDNOK","title":"USD/NOK"},
+          {"proName":"TVC:USOIL","title":"WTI"},
+          {"proName":"TVC:GOLD","title":"Gull"},
+          {"proName":"TVC:US10Y","title":"US 10Y"},
+          {"proName":"SP:SPX","title":"S&P 500"}
+        ],
+        "showSymbolLogo": true,
+        "isTransparent": true,
+        "displayMode": "adaptive",
+        "colorTheme": "light",
+        "locale": "no"
+      }
+      </script>
+    </div>
+  </section>
+
+  <section class="stats">
+    <article class="module stat"><div class="stat-k">USD til NOK</div><div class="stat-v" id="usd-nok">--</div><div class="stat-f">Hentet live fra Frankfurter</div></article>
+    <article class="module stat"><div class="stat-k">EUR til USD</div><div class="stat-v" id="eur-usd">--</div><div class="stat-f">Valutapuls for Europa vs USA</div></article>
+    <article class="module stat"><div class="stat-k">GBP til USD</div><div class="stat-v" id="gbp-usd">--</div><div class="stat-f">Sterling som risk proxy</div></article>
+    <article class="module stat"><div class="stat-k">JPY til USD</div><div class="stat-v" id="jpy-usd">--</div><div class="stat-f">Yen og flight-to-safety</div></article>
+  </section>
+
+  <section class="grid">
+    <div class="module">
+      <h2 class="module-title">Makro markedsoversikt</h2>
+      <div class="tradingview-widget-container">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js" async>
+        {
+          "colorTheme": "light",
+          "dateRange": "12M",
+          "showChart": true,
+          "locale": "no",
+          "width": "100%",
+          "height": 480,
+          "largeChartUrl": "",
+          "isTransparent": true,
+          "showSymbolLogo": true,
+          "showFloatingTooltip": false,
+          "plotLineColorGrowing": "rgba(15, 139, 95, 1)",
+          "plotLineColorFalling": "rgba(180, 72, 90, 1)",
+          "gridLineColor": "rgba(36, 55, 74, 0.08)",
+          "scaleFontColor": "rgba(27, 34, 48, 0.66)",
+          "belowLineFillColorGrowing": "rgba(15, 139, 95, 0.12)",
+          "belowLineFillColorFalling": "rgba(180, 72, 90, 0.12)",
+          "belowLineFillColorGrowingBottom": "rgba(15, 139, 95, 0.02)",
+          "belowLineFillColorFallingBottom": "rgba(180, 72, 90, 0.02)",
+          "symbolActiveColor": "rgba(211, 100, 42, 0.15)",
+          "tabs": [
+            {
+              "title": "Valuta",
+              "symbols": [
+                {"s": "FX:EURUSD", "d": "EUR/USD"},
+                {"s": "FX:USDNOK", "d": "USD/NOK"},
+                {"s": "FX:GBPUSD", "d": "GBP/USD"},
+                {"s": "FX:USDJPY", "d": "USD/JPY"}
+              ]
+            },
+            {
+              "title": "Renter og råvarer",
+              "symbols": [
+                {"s": "TVC:US10Y", "d": "US 10Y"},
+                {"s": "TVC:DE10Y", "d": "DE 10Y"},
+                {"s": "TVC:GOLD", "d": "Gull"},
+                {"s": "TVC:UKOIL", "d": "Brent"}
+              ]
+            },
+            {
+              "title": "Indekser",
+              "symbols": [
+                {"s": "SP:SPX", "d": "S&P 500"},
+                {"s": "INDEX:NASDAQ", "d": "Nasdaq"},
+                {"s": "INDEX:DAX", "d": "DAX"},
+                {"s": "TVC:NI225", "d": "Nikkei 225"}
+              ]
+            }
+          ]
+        }
+        </script>
+      </div>
+    </div>
+    <div class="module">
+      <h2 class="module-title">Makro rytme</h2>
+      <div id="macro-pulse" class="headline-list"></div>
+    </div>
+  </section>
+
+  <section class="news-grid">
+    <div class="module">
+      <h2 class="module-title">Økonomi og markedsnyheter</h2>
+      <div id="eco-news" class="headline-list"></div>
+    </div>
+    <div class="module">
+      <h2 class="module-title">Fokus nå</h2>
+      <div id="focus-box" class="headline-list"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const RSS_PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
+const ECON_FEEDS = [
+  { name: 'Yahoo Finance', url: 'https://news.yahoo.com/rss/business' },
+  { name: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml' },
+  { name: 'WSJ Markets', url: 'https://feeds.a.dj.com/rss/RSSMarketsMain.xml' },
+  { name: 'NRK', url: 'https://www.nrk.no/nyheter/siste.rss' }
+];
+
+function stripHtml(input) {
+  const div = document.createElement('div');
+  div.innerHTML = input || '';
+  return div.textContent || '';
+}
+
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function setTime() {
+  document.getElementById('eco-updated').textContent = new Date().toLocaleTimeString('no-NO');
+}
+
+async function loadFx() {
+  const rates = await fetchJson('https://api.frankfurter.app/latest?from=USD&to=NOK,JPY,EUR,GBP');
+  const eurBase = await fetchJson('https://api.frankfurter.app/latest?from=EUR&to=USD');
+  const gbpBase = await fetchJson('https://api.frankfurter.app/latest?from=GBP&to=USD');
+
+  const usdNok = Number(rates.rates?.NOK || 0);
+  const usdJpy = Number(rates.rates?.JPY || 0);
+  const eurUsd = Number(eurBase.rates?.USD || 0);
+  const gbpUsd = Number(gbpBase.rates?.USD || 0);
+  const jpyUsd = usdJpy ? (1 / usdJpy) : 0;
+
+  document.getElementById('usd-nok').textContent = usdNok ? usdNok.toFixed(4) : '--';
+  document.getElementById('eur-usd').textContent = eurUsd ? eurUsd.toFixed(4) : '--';
+  document.getElementById('gbp-usd').textContent = gbpUsd ? gbpUsd.toFixed(4) : '--';
+  document.getElementById('jpy-usd').textContent = jpyUsd ? jpyUsd.toFixed(5) : '--';
+
+  document.getElementById('macro-pulse').innerHTML = `
+    <article class="headline">
+      <div class="headline-meta"><span>Valuta</span><span>${rates.date || ''}</span></div>
+      <div class="headline-title">USD/NOK på ${usdNok.toFixed(4)} mens EUR/USD ligger på ${eurUsd.toFixed(4)}</div>
+      <p class="headline-copy">Dette gir deg et enkelt, live grep på dollarstyrke, importert inflasjon og hvor hardt det internasjonale markedet presser nordiske valutaer.</p>
+    </article>
+    <article class="headline">
+      <div class="headline-meta"><span>Risk pulse</span><span>${gbpUsd.toFixed(4)} / ${jpyUsd.toFixed(5)}</span></div>
+      <div class="headline-title">Sterling og yen brukes som raske temperaturmål for risk-on versus flight-to-safety</div>
+      <p class="headline-copy">Når yen styrkes og råvarer faller, øker ofte defensiv posisjonering. Når GBP holder seg og aksjer løfter, er appetitten for risiko vanligvis bedre.</p>
+    </article>`;
+
+  document.getElementById('focus-box').innerHTML = `
+    <article class="headline">
+      <div class="headline-meta"><span>Hva følge nå</span><span class="${usdNok > 11 ? 'red' : 'green'}">USD/NOK ${usdNok > 11 ? 'høy' : 'roligere'}</span></div>
+      <div class="headline-title">Prioriter DXY, Brent, US 10Y og USD/NOK i samme skjermbilde</div>
+      <p class="headline-copy">Denne terminalen er laget for å være faktisk live via widgets og FX-API, uten å være avhengig av bot-data eller lokale state-filer.</p>
+    </article>`;
+}
+
+async function loadNews() {
+  const results = await Promise.allSettled(
+    ECON_FEEDS.map(feed => fetchJson(`${RSS_PROXY}${encodeURIComponent(feed.url)}&count=5`).then(data => ({ feed, items: data.items || [] })))
+  );
+  const combined = [];
+  let okFeeds = 0;
+
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue;
+    okFeeds += 1;
+    result.value.items.forEach(item => combined.push({
+      source: result.value.feed.name,
+      title: item.title || 'Uten tittel',
+      summary: stripHtml(item.description || '').slice(0, 220),
+      link: item.link || '#',
+      pubDate: new Date(item.pubDate || Date.now())
+    }));
+  }
+
+  document.getElementById('eco-status').textContent = okFeeds ? `${okFeeds}/${ECON_FEEDS.length} feeds live` : 'Ingen feeds svarte';
+  const container = document.getElementById('eco-news');
+
+  if (!combined.length) {
+    container.innerHTML = '<article class="headline error"><div class="headline-title">Ingen økonomifeeds svarte akkurat nå</div><p class="headline-copy">Widgets og FX-data kan fortsatt være live, men RSS-proxyen svarte ikke i dette øyeblikket.</p></article>';
+    return;
+  }
+
+  combined.sort((a, b) => b.pubDate - a.pubDate);
+  container.innerHTML = combined.slice(0, 10).map(item => `
+    <article class="headline">
+      <div class="headline-meta"><span>${item.source}</span><span>${item.pubDate.toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' })}</span></div>
+      <div class="headline-title">${item.title}</div>
+      <p class="headline-copy">${item.summary || 'Ingen ingress tilgjengelig.'}</p>
+      <a class="headline-link" href="${item.link}" target="_blank" rel="noreferrer">Åpne kilde</a>
+    </article>`).join('');
+}
+
+async function refresh() {
+  setTime();
+  await Promise.allSettled([loadFx(), loadNews()]);
+}
+
+refresh();
+setInterval(refresh, 90000);
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Hold prosjektmappen ryddig
+.venv/
+__pycache__/
+*.pyc
+*.log
+~$*
+
+# Secrets
+.env
+**/.env
+*.pem
+*.key
+*.p12
+
+# Runtime/støy fra trading-bot
+**/logs/
+**/heartbeats/
+**/bot_state*.json
+**/*.lock
+**/grid_trades.db
+**/*.stale_*.json
+
+# Tunge/genererte artefakter vi ikke trenger i repo-sync
+AI trading bot/archive/
+AI trading bot/rapporter/
+AI trading bot/data/regime_cache/
+AI trading bot/models/*.pkl

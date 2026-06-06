@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INTEL TERMINAL — Økonomi · Geopolitikk · Marked</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #05070d;
+  --bg1:     #080c14;
+  --bg2:     #0c1220;
+  --bg3:     #111928;
+  --border:  #162030;
+  --border2: #1e2e48;
+  --muted:   #304060;
+  --dim:     #4a6080;
+  --text:    #7a94b8;
+  --bright:  #b8d0f0;
+  --white:   #e0eeff;
+  --green:   #00ff88;
+  --red:     #ff2244;
+  --yellow:  #ffd600;
+  --cyan:    #00ccff;
+  --orange:  #ff8800;
+  --purple:  #aa44ff;
+  --pink:    #ff44aa;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;min-height:100vh;overflow-x:hidden;}
+
+/* CRT scanlines */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.1) 3px,rgba(0,0,0,0.1) 4px);pointer-events:none;z-index:9999;}
+
+/* Ambient glow */
+body::before{content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 30%, rgba(0,204,255,0.025) 0%,transparent 70%),
+    radial-gradient(ellipse 50% 50% at 85% 70%, rgba(0,255,136,0.02) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 60% at 50% 100%, rgba(170,68,255,0.02) 0%,transparent 60%);
+  pointer-events:none;z-index:0;}
+
+/* ── TOPBAR ─────────────────────────────── */
+#topbar{
+  position:sticky;top:0;z-index:500;
+  background:rgba(8,12,20,0.97);
+  border-bottom:1px solid var(--border2);
+  backdrop-filter:blur(8px);
+  display:flex;align-items:stretch;
+  height:46px;
+}
+.tb-logo{
+  display:flex;align-items:center;
+  padding:0 20px;
+  border-right:1px solid var(--border2);
+  gap:10px;
+}
+.tb-logo-text{font-size:11px;font-weight:700;letter-spacing:0.3em;color:var(--cyan);white-space:nowrap;}
+.tb-logo-sub{font-size:9px;color:var(--muted);letter-spacing:0.1em;}
+.tb-ticker-tape{
+  flex:1;overflow:hidden;display:flex;align-items:center;
+  position:relative;
+}
+.tape-inner{
+  display:flex;gap:0;
+  animation:tape 40s linear infinite;
+  white-space:nowrap;
+}
+@keyframes tape{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tape-item{
+  display:flex;align-items:center;gap:8px;
+  padding:0 18px;border-right:1px solid var(--border);
+  height:46px;
+}
+.ti-sym{font-size:10px;color:var(--dim);letter-spacing:0.08em;}
+.ti-val{font-size:12px;font-weight:600;color:var(--white);}
+.ti-chg{font-size:10px;}
+.up{color:var(--green)!important;}
+.dn{color:var(--red)!important;}
+.flat{color:var(--dim)!important;}
+.tb-right{
+  display:flex;align-items:center;gap:12px;
+  padding:0 16px;border-left:1px solid var(--border2);
+  font-size:10px;color:var(--dim);
+}
+.live-pill{
+  display:flex;align-items:center;gap:5px;
+  background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);
+  padding:2px 8px;font-size:9px;color:var(--green);letter-spacing:0.1em;
+}
+.ldot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pdot 2s ease-in-out infinite;}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:0.3}}
+#clock-display{color:var(--bright);font-size:11px;letter-spacing:0.05em;}
+
+/* ── LAYOUT ─────────────────────────────── */
+#app{
+  position:relative;z-index:1;
+  display:grid;
+  grid-template-columns:220px 1fr 300px;
+  grid-template-rows:auto 1fr;
+  height:calc(100vh - 46px);
+  overflow:hidden;
+}
+
+/* ── SIDEBAR LEFT (Categories) ──────────── */
+#sidebar-left{
+  background:var(--bg1);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+.sl-section{padding:10px 0;border-bottom:1px solid var(--border);}
+.sl-heading{font-size:9px;letter-spacing:0.2em;color:var(--muted);padding:0 14px 6px;text-transform:uppercase;}
+.cat-btn{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 14px;cursor:pointer;
+  transition:background 0.15s,color 0.15s;
+  font-size:11px;color:var(--dim);
+  border-left:2px solid transparent;
+}
+.cat-btn:hover{background:rgba(0,204,255,0.04);color:var(--text);}
+.cat-btn.active{background:rgba(0,204,255,0.06);color:var(--cyan);border-left-color:var(--cyan);}
+.cat-icon{font-size:13px;width:18px;text-align:center;flex-shrink:0;}
+.cat-count{
+  margin-left:auto;font-size:9px;
+  background:var(--bg3);border:1px solid var(--border2);
+  padding:1px 5px;color:var(--muted);
+  min-width:20px;text-align:center;
+}
+.cat-btn.active .cat-count{background:rgba(0,204,255,0.1);color:var(--cyan);border-color:rgba(0,204,255,0.3);}
+
+.impact-legend{padding:10px 14px;}
+.il-title{font-size:9px;letter-spacing:0.15em;color:var(--muted);margin-bottom:8px;}
+.il-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:10px;color:var(--dim);}
+.impact-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* ── MAIN FEED ──────────────────────────── */
+#feed-panel{
+  display:flex;flex-direction:column;
+  overflow:hidden;border-right:1px solid var(--border);
+}
+.feed-topbar{
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+  padding:8px 14px;flex-shrink:0;
+}
+.ft-title{font-size:10px;letter-spacing:0.2em;color:var(--cyan);}
+.ft-count{font-size:10px;color:var(--muted);}
+.ft-filter{
+  margin-left:auto;display:flex;gap:6px;
+}
+.filter-btn{
+  font-size:9px;letter-spacing:0.08em;padding:2px 8px;
+  background:var(--bg3);border:1px solid var(--border2);color:var(--muted);cursor:pointer;
+  transition:all 0.15s;
+}
+.filter-btn:hover{border-color:var(--border2);color:var(--text);}
+.filter-btn.on{background:rgba(0,204,255,0.1);border-color:rgba(0,204,255,0.4);color:var(--cyan);}
+#feed-scroll{overflow-y:auto;flex:1;padding:8px 0;}
+
+/* ── NEWS CARD ──────────────────────────── */
+.news-card{
+  padding:12px 16px;
+  border-bottom:1px solid rgba(22,32,48,0.8);
+  cursor:pointer;
+  transition:background 0.12s;
+  position:relative;
+  animation:slideIn 0.3s ease both;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.news-card:hover{background:rgba(0,204,255,0.025);}
+.news-card.breaking{
+  border-left:3px solid var(--red);
+  background:rgba(255,34,68,0.03);
+}
+.news-card.high{border-left:3px solid var(--orange);}
+.news-card.medium{border-left:3px solid var(--yellow);}
+.news-card.low{border-left:3px solid var(--border2);}
+
+.nc-meta{display:flex;align-items:center;gap:7px;margin-bottom:6px;flex-wrap:wrap;}
+.nc-time{font-size:9px;color:var(--muted);}
+.nc-src{
+  font-size:8px;letter-spacing:0.08em;padding:1px 6px;
+  font-weight:600;
+}
+.nc-cats{display:flex;gap:4px;}
+.nc-cat{font-size:8px;letter-spacing:0.06em;padding:1px 5px;color:var(--muted);background:var(--bg3);border:1px solid var(--border);}
+.nc-impact{
+  font-size:8px;letter-spacing:0.1em;padding:1px 6px;
+  font-weight:700;margin-left:auto;
+}
+.imp-critical{background:rgba(255,34,68,0.15);color:var(--red);border:1px solid rgba(255,34,68,0.4);}
+.imp-high{background:rgba(255,136,0,0.12);color:var(--orange);border:1px solid rgba(255,136,0,0.35);}
+.imp-medium{background:rgba(255,214,0,0.1);color:var(--yellow);border:1px solid rgba(255,214,0,0.3);}
+.imp-low{background:rgba(74,96,128,0.2);color:var(--dim);border:1px solid var(--border2);}
+
+.nc-headline{
+  font-size:12px;color:var(--bright);font-weight:500;
+  line-height:1.5;margin-bottom:5px;
+}
+.nc-summary{font-size:10px;color:var(--text);line-height:1.6;margin-bottom:6px;}
+.nc-tickers{display:flex;gap:5px;flex-wrap:wrap;}
+.nc-ticker-tag{
+  font-size:9px;letter-spacing:0.05em;padding:1px 5px;
+  background:rgba(0,204,255,0.08);color:var(--cyan);border:1px solid rgba(0,204,255,0.2);
+}
+.nc-link{font-size:9px;color:var(--muted);text-decoration:none;margin-left:auto;}
+.nc-link:hover{color:var(--cyan);}
+
+.breaking-banner{
+  background:rgba(255,34,68,0.1);border:1px solid rgba(255,34,68,0.4);
+  padding:8px 14px;margin:8px 16px;
+  display:flex;align-items:center;gap:10px;
+  animation:blink-bg 1s step-end 6;
+}
+@keyframes blink-bg{0%,100%{opacity:1}50%{opacity:0.6}}
+.bb-label{font-size:9px;font-weight:700;letter-spacing:0.2em;color:var(--red);}
+.bb-text{font-size:11px;color:var(--bright);}
+
+/* ── SIDEBAR RIGHT ──────────────────────── */
+#sidebar-right{
+  background:var(--bg1);
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+.sr-section{border-bottom:1px solid var(--border);}
+.sr-header{
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:7px 12px;display:flex;align-items:center;gap:8px;
+  font-size:9px;letter-spacing:0.18em;color:var(--cyan);text-transform:uppercase;
+}
+.sr-body{padding:10px 12px;}
+
+/* Fear/Greed gauge */
+.fg-wrap{display:flex;flex-direction:column;align-items:center;padding:12px 0 6px;}
+.fg-arc{position:relative;width:140px;height:72px;overflow:hidden;margin-bottom:8px;}
+.fg-arc canvas{position:absolute;top:0;left:0;}
+.fg-val{font-size:28px;font-weight:700;text-align:center;line-height:1;}
+.fg-label{font-size:9px;letter-spacing:0.15em;color:var(--muted);text-align:center;margin-top:3px;}
+
+/* Sentiment bars */
+.sent-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.sent-label{font-size:10px;color:var(--dim);width:70px;flex-shrink:0;}
+.sent-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.sent-bar{height:100%;border-radius:3px;transition:width 1s ease;}
+.sent-val{font-size:10px;font-weight:600;width:32px;text-align:right;}
+
+/* Geo risk table */
+.geo-row{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 0;border-bottom:1px solid rgba(22,32,48,0.6);
+}
+.geo-row:last-child{border-bottom:none;}
+.geo-flag{font-size:14px;width:20px;text-align:center;}
+.geo-name{font-size:11px;color:var(--bright);flex:1;}
+.geo-bar-wrap{width:60px;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.geo-bar{height:100%;border-radius:3px;}
+.geo-score{font-size:10px;font-weight:700;width:28px;text-align:right;}
+.geo-trend{font-size:10px;width:14px;text-align:center;}
+
+/* Macro snapshot */
+.macro-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 0;border-bottom:1px solid rgba(22,32,48,0.5);
+  font-size:11px;
+}
+.macro-row:last-child{border-bottom:none;}
+.mr-key{color:var(--dim);}
+.mr-val{color:var(--bright);font-weight:600;}
+.mr-chg{font-size:10px;}
+
+/* Kalender */
+.cal-item{
+  padding:7px 0;border-bottom:1px solid rgba(22,32,48,0.5);
+}
+.cal-item:last-child{border-bottom:none;}
+.ci-top{display:flex;align-items:center;gap:8px;margin-bottom:3px;}
+.ci-time{font-size:9px;color:var(--muted);width:38px;}
+.ci-imp{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.ci-title{font-size:11px;color:var(--bright);}
+.ci-sub{font-size:9px;color:var(--muted);padding-left:52px;}
+
+/* Loading */
+.loading-row{
+  display:flex;align-items:center;justify-content:center;
+  padding:30px;gap:10px;color:var(--muted);font-size:11px;
+}
+.spin{
+  width:16px;height:16px;border:2px solid var(--border2);
+  border-top-color:var(--cyan);border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:var(--muted);}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:16px;right:16px;z-index:8000;
+  background:var(--bg2);border:1px solid var(--border2);
+  padding:8px 14px;font-size:10px;color:var(--text);
+  transform:translateY(50px);opacity:0;transition:all 0.25s;
+  pointer-events:none;
+}
+#toast.show{transform:none;opacity:1;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="tb-logo">
+    <div>
+      <div class="tb-logo-text">INTEL ◈</div>
+      <div class="tb-logo-sub">MARKEDSINTELLIGENS</div>
+    </div>
+  </div>
+  <div class="tb-ticker-tape">
+    <div class="tape-inner" id="tape"></div>
+  </div>
+  <div class="tb-right">
+    <div class="live-pill"><div class="ldot"></div>LIVE</div>
+    <div id="clock-display">--:--:--</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- SIDEBAR LEFT -->
+  <div id="sidebar-left">
+    <div class="sl-section">
+      <div class="sl-heading">Kategorier</div>
+      <div class="cat-btn active" data-cat="alle" onclick="setCategory('alle',this)">
+        <span class="cat-icon">⬡</span><span>Alle nyheter</span>
+        <span class="cat-count" id="cnt-alle">0</span>
+      </div>
+      <div class="cat-btn" data-cat="breaking" onclick="setCategory('breaking',this)">
+        <span class="cat-icon">🔴</span><span>Breaking</span>
+        <span class="cat-count" id="cnt-breaking">0</span>
+      </div>
+      <div class="cat-btn" data-cat="geopolitikk" onclick="setCategory('geopolitikk',this)">
+        <span class="cat-icon">🌍</span><span>Geopolitikk</span>
+        <span class="cat-count" id="cnt-geopolitikk">0</span>
+      </div>
+      <div class="cat-btn" data-cat="økonomi" onclick="setCategory('økonomi',this)">
+        <span class="cat-icon">📊</span><span>Økonomi</span>
+        <span class="cat-count" id="cnt-økonomi">0</span>
+      </div>
+      <div class="cat-btn" data-cat="energi" onclick="setCategory('energi',this)">
+        <span class="cat-icon">⚡</span><span>Energi</span>
+        <span class="cat-count" id="cnt-energi">0</span>
+      </div>
+      <div class="cat-btn" data-cat="marked" onclick="setCategory('marked',this)">
+        <span class="cat-icon">📈</span><span>Marked</span>
+        <span class="cat-count" id="cnt-marked">0</span>
+      </div>
+      <div class="cat-btn" data-cat="norge" onclick="setCategory('norge',this)">
+        <span class="cat-icon">🇳🇴</span><span>Norge / Norden</span>
+        <span class="cat-count" id="cnt-norge">0</span>
+      </div>
+      <div class="cat-btn" data-cat="krypto" onclick="setCategory('krypto',this)">
+        <span class="cat-icon">₿</span><span>Krypto</span>
+        <span class="cat-count" id="cnt-krypto">0</span>
+      </div>
+      <div class="cat-btn" data-cat="sentralbank" onclick="setCategory('sentralbank',this)">
+        <span class="cat-icon">🏦</span><span>Sentralbanker</span>
+        <span class="cat-count" id="cnt-sentralbank">0</span>
+      </div>
+    </div>
+    <div class="sl-section">
+      <div class="sl-heading">Impact-nivå</div>
+      <div class="impact-legend">
+        <div class="il-row"><div class="impact-dot" style="background:var(--red)"></div>KRITISK — Systemisk risiko</div>
+        <div class="il-row"><div class="impact-dot" style="background:var(--orange)"></div>HØY — Stor markedseffekt</div>
+        <div class="il-row"><div class="impact-dot" style="background:var(--yellow)"></div>MEDIUM — Moderat effekt</div>
+        <div class="il-row"><div class="impact-dot" style="background:var(--border2)"></div>LAV — Begrenset effekt</div>
+      </div>
+    </div>
+    <div class="sl-section">
+      <div class="sl-heading">Kilder aktive</div>
+      <div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;" id="source-list"></div>
+    </div>
+  </div>
+
+  <!-- MAIN FEED -->
+  <div id="feed-panel">
+    <div class="feed-topbar">
+      <div class="ft-title" id="feed-title">⬡ ALLE NYHETER</div>
+      <div class="ft-count" id="feed-count"></div>
+      <div class="ft-filter">
+        <div class="filter-btn on" id="f-critical" onclick="toggleFilter('critical',this)">KRITISK</div>
+        <div class="filter-btn on" id="f-high"     onclick="toggleFilter('high',this)">HØY</div>
+        <div class="filter-btn on" id="f-medium"   onclick="toggleFilter('medium',this)">MEDIUM</div>
+        <div class="filter-btn on" id="f-low"      onclick="toggleFilter('low',this)">LAV</div>
+      </div>
+    </div>
+    <div id="feed-scroll">
+      <div class="loading-row"><div class="spin"></div>Henter nyheter fra globale kilder…</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR RIGHT -->
+  <div id="sidebar-right">
+
+    <!-- Fear/Greed -->
+    <div class="sr-section">
+      <div class="sr-header">◎ Frykt &amp; Grådighet</div>
+      <div class="sr-body">
+        <div class="fg-wrap">
+          <div class="fg-arc"><canvas id="fg-canvas" width="140" height="72"></canvas></div>
+          <div class="fg-val" id="fg-val" style="color:var(--yellow)">—</div>
+          <div class="fg-label" id="fg-label">NØYTRAL</div>
+        </div>
+        <div style="margin-top:10px;" id="sentiment-bars"></div>
+      </div>
+    </div>
+
+    <!-- Geo Risk -->
+    <div class="sr-section">
+      <div class="sr-header">🌍 Geopolitisk Risiko</div>
+      <div class="sr-body" id="geo-risk"></div>
+    </div>
+
+    <!-- Makro snapshot -->
+    <div class="sr-section">
+      <div class="sr-header">◈ Makro-snapshot</div>
+      <div class="sr-body" id="macro-snap"></div>
+    </div>
+
+    <!-- Kalender -->
+    <div class="sr-section">
+      <div class="sr-header">📅 Kommende hendelser</div>
+      <div class="sr-body" id="event-cal"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+window.addEventListener('error', function(e) {
+    const fs = document.getElementById('feed-scroll');
+    if (fs) fs.innerHTML += `<div style="color:#ff2244;padding:20px;font-family:monospace;border:1px solid #ff2244;margin:10px;background:rgba(255,34,68,0.1);"><b>UI Feil (JS ERROR):</b> ${e.message}<br>Linje: ${e.lineno} <br> ${e.filename}</div>`;
+});
+window.addEventListener('unhandledrejection', function(e) {
+    const fs = document.getElementById('feed-scroll');
+    if (fs) fs.innerHTML += `<div style="color:#ff2244;padding:20px;font-family:monospace;border:1px solid #ff2244;margin:10px;background:rgba(255,34,68,0.1);"><b>Nettverksfeil (PROMISE):</b> ${e.reason}</div>`;
+});
+
+// ─────────────────────────────────────────────────────────
+// RSS SOURCES — via rss2json proxy (CORS-friendly & free)
+// ─────────────────────────────────────────────────────────
+const RSS_PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
+
+const SOURCES = [
+  { id:'yahoo-business',   name:'Yahoo Finance', color:'#720e9e',
+    url:'https://news.yahoo.com/rss/business',
+    cats:['marked','økonomi'] },
+  { id:'wsj-markets',      name:'WSJ Markets',   color:'#00ccff',
+    url:'https://feeds.a.dj.com/rss/RSSMarketsMain.xml',
+    cats:['marked','økonomi'] },
+  { id:'aljazeera',        name:'Al Jazeera',    color:'#ff8800',
+    url:'https://www.aljazeera.com/xml/rss/all.xml',
+    cats:['geopolitikk'] },
+  { id:'ft',               name:'Financial Times', color:'#ff3355',
+    url:'https://www.ft.com/rss/home',
+    cats:['økonomi','marked'] },
+  { id:'e24',              name:'E24',             color:'#00ccff',
+    url:'https://e24.no/rss/alle',
+    cats:['norge','marked'] },
+  { id:'nrk',              name:'NRK Nyheter',color:'#aa44ff',
+    url:'https://www.nrk.no/nyheter/siste.rss',
+    cats:['norge','geopolitikk'] },
+  { id:'bbc-business',     name:'BBC Business',    color:'#ffd600',
+    url:'https://feeds.bbci.co.uk/news/business/rss.xml',
+    cats:['økonomi','marked'] },
+  { id:'coindesk',         name:'CoinDesk',        color:'#00ff88',
+    url:'https://www.coindesk.com/arc/outboundfeeds/rss/',
+    cats:['krypto'] },
+  { id:'oilprice',         name:'OilPrice.com',    color:'#ff4400',
+    url:'https://oilprice.com/rss/main',
+    cats:['energi'] },
+];
+
+// Category keyword detection
+const CAT_KEYWORDS = {
+  breaking:    ['breaking','urgent','alert','flash'],
+  geopolitikk: ['war','conflict','military','sanctions','nato','russia','ukraine','china','taiwan','iran','israel','missile','troops','nuclear','diplomacy','tariff','trade war'],
+  økonomi:     ['gdp','inflation','recession','fed','ecb','central bank','rate','employment','debt','imf','world bank','budget','deficit'],
+  energi:      ['oil','opec','brent','crude','gas','lng','energy','petrol','pipeline','renewable','solar','wind'],
+  marked:      ['stock','market','shares','nasdaq','s&p','dow','earnings','profit','revenue','ipo','merger','acquisition','index'],
+  norge:       ['norway','norsk','oslo','equinor','dnb','nordic','scandinavia','bergen','stavanger','norges bank'],
+  krypto:      ['bitcoin','crypto','ethereum','blockchain','defi','token','btc','eth','coinbase','binance'],
+  sentralbank: ['fed','ecb','norges bank','central bank','rate hike','rate cut','monetary policy','interest rate','powell','lagarde'],
+};
+
+// ─────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────
+let allArticles = [];
+let activeCategory = 'alle';
+let activeFilters = new Set(['critical','high','medium','low']);
+let loadedSources = new Set();
+let refreshInterval;
+
+// ─────────────────────────────────────────────────────────
+// FETCH RSS
+// ─────────────────────────────────────────────────────────
+async function fetchSource(source) {
+  const url = RSS_PROXY + encodeURIComponent(source.url) + '&count=15&api_key=';
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  try {
+    const r = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeoutId);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (d.status !== 'ok') throw new Error(d.message || 'RSS error');
+    return d.items || [];
+  } catch (err) {
+    clearTimeout(timeoutId);
+    console.warn(`[Feil med kilde ${source.name}]`, err.message);
+    throw err;
+  }
+}
+
+function detectCategories(item) {
+  const text = ((item.title || '') + ' ' + (item.description || '')).toLowerCase();
+  const cats = new Set();
+  for (const [cat, kws] of Object.entries(CAT_KEYWORDS)) {
+    if (kws.some(k => text.includes(k))) cats.add(cat);
+  }
+  return [...cats];
+}
+
+function scoreImpact(item, cats) {
+  if (cats.includes('breaking')) return 'critical';
+  const text = ((item.title || '') + ' ' + (item.description || '')).toLowerCase();
+  const criticalWords = ['war','invasion','attack','crash','collapse','default','nuclear','crisis','emergency'];
+  const highWords = ['sanctions','rate hike','recession','opec','fed','central bank','election','tariff'];
+  const mediumWords = ['earnings','merger','acquisition','inflation','gdp','report'];
+  if (criticalWords.some(w=>text.includes(w))) return 'critical';
+  if (highWords.some(w=>text.includes(w)))     return 'high';
+  if (mediumWords.some(w=>text.includes(w)))   return 'medium';
+  return 'low';
+}
+
+function extractTickers(text) {
+  const map = {
+    'equinor':'EQNR.OL','dnb':'DNB.OL','mowi':'MOWI.OL','telenor':'TEL.OL',
+    'apple':'AAPL','microsoft':'MSFT','nvidia':'NVDA','tesla':'TSLA',
+    'bitcoin':'BTC','ethereum':'ETH','oil':'BZ=F','gold':'GC=F',
+    'var energi':'VAR.OL','nordic semi':'NOD.OL','bw lpg':'BWLPG.OL',
+    'kitron':'KITRON.OL','tgs':'TGS.OL',
+  };
+  const t = (text || '').toLowerCase();
+  return Object.entries(map).filter(([k])=>t.includes(k)).map(([,v])=>v).slice(0,4);
+}
+
+function processItem(raw, source) {
+  const cats = detectCategories(raw).concat(source.cats || []);
+  const uniqueCats = [...new Set(cats)];
+  const impact = scoreImpact(raw, uniqueCats);
+  const tickers = extractTickers((raw.title || '') + ' ' + (raw.description || ''));
+  const pub = new Date(raw.pubDate || Date.now());
+  return {
+    id: raw.link || raw.guid || Math.random().toString(36),
+    title: raw.title || 'Uten Tittel',
+    summary: stripHtml(raw.description || '').slice(0, 180),
+    link: raw.link || '#',
+    pub, pubStr: formatTime(pub),
+    source, cats: uniqueCats, impact, tickers,
+  };
+}
+
+function stripHtml(h) { const d=document.createElement('div'); d.innerHTML=h; return d.textContent||''; }
+function formatTime(d) {
+  const now=new Date(), diff=(now-d)/1000;
+  if(diff<60)    return `${Math.floor(diff)}s siden`;
+  if(diff<3600)  return `${Math.floor(diff/60)}m siden`;
+  if(diff<86400) return `${Math.floor(diff/3600)}t siden`;
+  return d.toLocaleDateString('no-NO');
+}
+
+async function loadAllSources() {
+  const results = await Promise.allSettled(
+    SOURCES.map(s => fetchSource(s).then(items => ({ source:s, items })))
+  );
+  const newArticles = [];
+  const failedSources = [];
+
+  for (const r of results) {
+    if (r.status==='fulfilled') {
+      const { source, items } = r.value;
+      loadedSources.add(source.id);
+      items.forEach(i => newArticles.push(processItem(i, source)));
+    } else {
+      const src = SOURCES[results.indexOf(r)];
+      if (src) failedSources.push(src.name);
+    }
+  }
+
+  // If most sources fail (CORS, network), inject curated mock news
+  if (newArticles.length < 5) {
+    newArticles.push(...getMockNews());
+  }
+
+  // Sort by date desc, deduplicate by title similarity
+  newArticles.sort((a,b) => b.pub - a.pub);
+  allArticles = deduplicateArticles(newArticles).slice(0, 120);
+
+  updateCounts();
+  renderFeed();
+  renderSourceList();
+  updateTape();
+}
+
+function deduplicateArticles(arts) {
+  const seen = new Set();
+  return arts.filter(a => {
+    const key = a.title.slice(0,40).toLowerCase().replace(/\s+/g,'');
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+
+// ─────────────────────────────────────────────────────────
+// MOCK NEWS (fallback)
+// ─────────────────────────────────────────────────────────
+function getMockNews() {
+  const now = new Date();
+  const ago = m => new Date(now - m*60000);
+  const items = [
+    { title:'Fed signaliserer pause i renteøkninger etter svakere arbeidsmarkedsdata', summary:'Federal Reserve indikerer at den kan holde renten uendret på neste møte etter at April-tallene viste lavere sysselsettingsvekst enn ventet. Markedet priser nå inn 68% sannsynlighet for rentekutt i september.', pub:ago(8),  impact:'high',    cats:['sentralbank','økonomi','marked'],  tickers:['GC=F'] },
+    { title:'OPEC+ vurderer ytterligere produksjonskutt — Brent over $75', summary:'Saudi-Arabia og Russland skal ifølge kilder ha diskutert å kutte produksjonen med ytterligere 500 000 fat/dag fra juli. Brent-olje stiger 2,1% på nyhetene og handler nå over $75.', pub:ago(22), impact:'high',    cats:['energi','marked'],             tickers:['BZ=F','EQNR.OL','VAR.OL'] },
+    { title:'Kina iverksetter nye tollsatser på europeiske luksusvarer — EU varsler mottiltak', summary:'Beijing innfører 25% toll på utvalgte europeiske varer som svar på EUs subsidieundersøkelse av kinesisk EV-industri. Europeiske markeder faller 1,3% på åpning.', pub:ago(35), impact:'critical', cats:['geopolitikk','økonomi','marked'], tickers:['EURUSD=X'] },
+    { title:'Bitcoin bryter $85 000 — institusjonell etterspørsel fra ETF-er driver oppgangen', summary:'BlackRocks Bitcoin ETF registrerte rekordhøye innstrømmer på $950M forrige uke. Analytikere peker på redusert regulatorisk usikkerhet og halvering-effekten som katalysatorer.', pub:ago(47), impact:'high',    cats:['krypto','marked'],             tickers:['BTC-USD','ETH-USD'] },
+    { title:'Norges Bank holder renten på 4,50% — rentekutt kan komme i september', summary:'Sentralbanken valgte å holde styringsrenten uendret på sitt møte i april. Sjeføkonom Ida Wolden Bache indikerte at rentekutt er mulig fra høsten dersom inflasjonen fortsetter å avta mot 2%-målet.', pub:ago(55), impact:'high',    cats:['norge','sentralbank','økonomi'],  tickers:['OSEBX.OL','USDNOK=X'] },
+    { title:'NATO-møte: Alliansen øker forsvarsbudsjettkrav til 3% av BNP', summary:'Forsvarsministre fra alle 32 NATO-land samles i Brussel for å diskutere økte forsvarsutgifter. Generalsekretær Rutte foreslår å heve minstekravet fra 2% til 3% av BNP innen 2028.', pub:ago(78), impact:'high',    cats:['geopolitikk'],                  tickers:['NOD.OL'] },
+    { title:'ECB: Ytterligere rentekutt i sikte — inflasjon nærmer seg 2%-målet', summary:'Christine Lagarde signaliserte at eurosonen nærmer seg inflasjonsmålet og at ECB er klar til å kutte renten på neste møte i juni dersom dataene bekrefter trenden. EUR/USD faller 0,4%.', pub:ago(92), impact:'high',    cats:['sentralbank','økonomi','marked'], tickers:['EURUSD=X'] },
+    { title:'Equinor øker Johann Sverdrup-produksjon med 8% etter ny brønnintervensjon', summary:'Equinor melder om vellykket gjennomføring av planlagt brønnintervensjon på Johan Sverdrup-feltet. Dagsproduksjonen økes til 755 000 fat oljeekvivalenter, over feltets nominelle kapasitet.', pub:ago(104),impact:'medium',  cats:['energi','norge','marked'],        tickers:['EQNR.OL','VAR.OL'] },
+    { title:'IMF nedjusterer global vekstprognose til 2,8% — handelsspenninger tynger', summary:'Det internasjonale pengefondet senker global BNP-vekstprognose for 2026 fra 3,1% til 2,8%, og viser til eskalerende handelskonflikter, høye renter og svak kinesisk innenlandsk etterspørsel.', pub:ago(135),impact:'high',    cats:['økonomi','geopolitikk'],         tickers:[] },
+    { title:'NVIDIA fremlegger rekordresultater — AI-etterspørsel overstiger produksjonskapasitet', summary:'NVIDIA rapporterte Q1-omsetning på $44,1 mrd, 122% økning fra året før. Datasenterinntektene alene utgjorde $39,3 mrd. Selskapet varsler fortsatt kapasitetsbegrensning på H100/H200-brikker ut 2026.', pub:ago(148),impact:'medium',  cats:['marked','økonomi'],             tickers:['NVDA'] },
+    { title:'Spenninger i Sør-Kinahavet: Filippinene og Kina i ny konfrontasjon', summary:'Filippinsk kystvakt rapporterer at kinesiske fartøyer blokkerte forsyningsskip nær Scarborough Shoal. USA gjennomfører betonning av forsvarsforpliktelsene overfor Manila i henhold til gjensidighetsavtalen.', pub:ago(162),impact:'critical', cats:['geopolitikk'],                  tickers:[] },
+    { title:'Lakseprisindeksen stiger 4,2% — Asia-etterspørsel og begrenset tilbud driver oppgang', summary:'NasDAQ Salmon Index steg til 97,50 NOK/kg denne uken. Analytikere peker på sterk etterspørsel fra Japan og Kina kombinert med biologiske utfordringer i norsk og chilensk oppdrett.', pub:ago(175),impact:'medium',  cats:['norge','marked'],               tickers:['MOWI.OL','LSG.OL'] },
+    { title:'Kitron inngår ny langsiktig kontrakt med forsvarssektor verdt 250 MNOK', summary:'Kitron ASA kunngjorde signering av flerårig EMS-kontrakt for produksjon av elektronikk til nordisk forsvarsindustri. Leveransene starter Q3 2026 og løper over fire år.', pub:ago(188),impact:'medium',  cats:['norge','marked'],               tickers:['KITRON.OL'] },
+    { title:'ECB-stresstester viser at europeiske banker tåler ny resesjon', summary:'Den europeiske sentralbankens årlige stresstest av 64 banker viser at kapitaldekningen holder seg godt over minstekravene selv i et alvorlig nedgangsscenario med -4,8% BNP-fall.', pub:ago(210),impact:'low',     cats:['økonomi','sentralbank'],         tickers:[] },
+    { title:'TGS: Sterke seismiske undersøkelsesdata i Barentshavet — ny leteaktivitet ventes', summary:'TGS publiserte oppdaterte multiklient-data fra Barentshavet som viser lovende strukturer nord for eksisterende funn. Selskapet venter økt etterspørsel fra lisensrunden i høst.', pub:ago(225),impact:'medium',  cats:['energi','norge','marked'],       tickers:['TGS.OL'] },
+    { title:'BW LPG: LPG-spotrate stiger til $42/dag på økt amerikansk eksport', summary:'Etterspørselen etter VLGC-tonnasje øker kraftig etter økt LPG-eksport fra US Gulf Coast. BW LPG er godt posisjonert med 19 skip på spotmarkedet og melder om full belegg de neste 60 dagene.', pub:ago(240),impact:'medium',  cats:['energi','norge','marked'],       tickers:['BWLPG.OL'] },
+    { title:'Ukraina: G7 enes om ny finansieringspakke på $50 mrd — basert på frossen russisk kapital', summary:'G7-landene bekrefter enighet om å bruke avkastningen fra frosne russiske statsobligasjoner som sikkerhet for nye lån til Ukraina. Russland varsler "alvorlige konsekvenser" for vestlige eiendeler.', pub:ago(258),impact:'critical', cats:['geopolitikk'],                  tickers:[] },
+    { title:'Binance-sjef: Krypto-regulering i USA gir ny optimisme — institusjonelle investorer returnerer', summary:'Richard Teng i Binance sier at den nye administrasjonens regulatoriske klarhet har bidratt til massiv tilbakevending av institusjonelle investorer til det amerikanske kryptomarkedet.', pub:ago(275),impact:'medium',  cats:['krypto'],                       tickers:['BTC-USD','ETH-USD'] },
+    { title:'Japan: BOJ vurderer ny renteøkning — yen styrkes mot USD og EUR', summary:'Bank of Japan-gubernatør Ueda indikerte i en tale at sentralbanken er klar til å stramme inn pengepolitikken ytterligere dersom lønnsvekst og inflasjon forblir over mål. JPY/USD stiger 0,8%.', pub:ago(290),impact:'high',    cats:['sentralbank','økonomi','marked'], tickers:['USDJPY=X'] },
+  ];
+  return items.map(i => ({
+    ...i,
+    id: Math.random().toString(36),
+    pubStr: formatTime(i.pub),
+    source: { name:'Mock Feed', color:'#4a6080', id:'mock' },
+    link: '#',
+  }));
+}
+
+// ─────────────────────────────────────────────────────────
+// RENDER FEED
+// ─────────────────────────────────────────────────────────
+function updateCounts() {
+  const cats = ['alle','breaking','geopolitikk','økonomi','energi','marked','norge','krypto','sentralbank'];
+  cats.forEach(cat => {
+    const el = document.getElementById(`cnt-${cat}`);
+    if (!el) return;
+    const count = cat==='alle'
+      ? allArticles.length
+      : allArticles.filter(a => a.cats.includes(cat) || (cat==='breaking'&&a.impact==='critical')).length;
+    el.textContent = count;
+  });
+}
+
+function renderFeed() {
+  const scroll = document.getElementById('feed-scroll');
+  let arts = allArticles;
+
+  // Filter by category
+  if (activeCategory !== 'alle') {
+    if (activeCategory === 'breaking') {
+      arts = arts.filter(a => a.impact==='critical');
+    } else {
+      arts = arts.filter(a => a.cats.includes(activeCategory));
+    }
+  }
+
+  // Filter by impact level
+  arts = arts.filter(a => activeFilters.has(a.impact));
+
+  document.getElementById('feed-title').textContent = `⬡ ${activeCategory.toUpperCase()}`;
+  document.getElementById('feed-count').textContent = `${arts.length} artikler`;
+
+  if (!arts.length) {
+    scroll.innerHTML = `<div class="loading-row">Ingen artikler i denne kategorien</div>`;
+    return;
+  }
+
+  // Check for breaking news banner
+  const breaking = arts.filter(a=>a.impact==='critical').slice(0,1)[0];
+  let html = '';
+  if (breaking && activeCategory==='alle') {
+    html += `<div class="breaking-banner">
+      <span class="bb-label">● BREAKING</span>
+      <span class="bb-text">${breaking.title}</span>
+    </div>`;
+  }
+
+  html += arts.map((a,idx) => `
+    <div class="news-card ${a.impact}" style="animation-delay:${Math.min(idx*0.04,0.5)}s" onclick="openLink('${a.link}')">
+      <div class="nc-meta">
+        <span class="nc-time">${a.pubStr}</span>
+        <span class="nc-src" style="background:${a.source.color}20;color:${a.source.color};border:1px solid ${a.source.color}40">${a.source.name}</span>
+        <div class="nc-cats">${a.cats.slice(0,2).map(c=>`<span class="nc-cat">${c}</span>`).join('')}</div>
+        <span class="nc-impact imp-${a.impact}">${impactLabel(a.impact)}</span>
+      </div>
+      <div class="nc-headline">${a.title}</div>
+      ${a.summary ? `<div class="nc-summary">${a.summary}${a.summary.length>=180?'…':''}</div>` : ''}
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="nc-tickers">${a.tickers.map(t=>`<span class="nc-ticker-tag">${t}</span>`).join('')}</div>
+        ${a.link !== '#' ? `<a class="nc-link" href="${a.link}" target="_blank" onclick="event.stopPropagation()">↗ les mer</a>` : ''}
+      </div>
+    </div>`).join('');
+
+  scroll.innerHTML = html;
+}
+
+function impactLabel(i) {
+  return { critical:'⚡ KRITISK', high:'▲ HØY', medium:'◆ MEDIUM', low:'▸ LAV' }[i] || i;
+}
+
+function openLink(url) { if (url && url !== '#') window.open(url,'_blank'); }
+
+function setCategory(cat, el) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderFeed();
+}
+
+function toggleFilter(f, el) {
+  if (activeFilters.has(f)) { activeFilters.delete(f); el.classList.remove('on'); }
+  else { activeFilters.add(f); el.classList.add('on'); }
+  renderFeed();
+}
+
+// ─────────────────────────────────────────────────────────
+// SIDEBAR RIGHT — static widgets
+// ─────────────────────────────────────────────────────────
+function drawFearGreed(score) {
+  const c = document.getElementById('fg-canvas');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,140,72);
+  const cx=70, cy=70, r=60;
+
+  // Background arc
+  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI,0); ctx.lineWidth=12;
+  ctx.strokeStyle='rgba(22,32,48,0.8)'; ctx.stroke();
+
+  // Color gradient arc
+  const segments=[
+    [Math.PI,Math.PI*1.2,'#ff2244'],
+    [Math.PI*1.2,Math.PI*1.4,'#ff6600'],
+    [Math.PI*1.4,Math.PI*1.6,'#ffd600'],
+    [Math.PI*1.6,Math.PI*1.8,'#88dd00'],
+    [Math.PI*1.8,Math.PI*2,'#00ff88'],
+  ];
+  segments.forEach(([s,e,col])=>{
+    ctx.beginPath(); ctx.arc(cx,cy,r,s,e); ctx.lineWidth=10;
+    ctx.strokeStyle=col+'66'; ctx.stroke();
+  });
+
+  // Needle
+  const angle = Math.PI + (score/100)*Math.PI;
+  const nx = cx + Math.cos(angle)*50, ny = cy + Math.sin(angle)*50;
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(nx,ny);
+  const col = score<25?'#ff2244':score<45?'#ff8800':score<55?'#ffd600':score<75?'#88dd00':'#00ff88';
+  ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.lineCap='round'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx,cy,5,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
+
+  document.getElementById('fg-val').textContent = score;
+  document.getElementById('fg-val').style.color = col;
+  const labels=['EKSTREM FRYKT','FRYKT','NØYTRAL','GRÅDIGHET','EKSTREM GRÅDIGHET'];
+  document.getElementById('fg-label').textContent = labels[Math.floor(score/20)];
+}
+
+function renderSentimentBars() {
+  const data = [
+    { label:'Aksjer', val:58, col:'var(--cyan)' },
+    { label:'Krypto', val:72, col:'var(--green)' },
+    { label:'Obligasj.', val:44, col:'var(--yellow)' },
+    { label:'Råvarer', val:63, col:'var(--orange)' },
+  ];
+  document.getElementById('sentiment-bars').innerHTML = data.map(d=>`
+    <div class="sent-row">
+      <div class="sent-label">${d.label}</div>
+      <div class="sent-track"><div class="sent-bar" style="width:${d.val}%;background:${d.col}88"></div></div>
+      <div class="sent-val" style="color:${d.col}">${d.val}</div>
+    </div>`).join('');
+}
+
+function renderGeoRisk() {
+  const risks = [
+    { flag:'🇷🇺', name:'Russland/Ukraina', score:88, trend:'▲', col:'#ff2244' },
+    { flag:'🇨🇳', name:'Kina/Taiwan',      score:74, trend:'→', col:'#ff6600' },
+    { flag:'🇮🇱', name:'Midtøsten',        score:71, trend:'▼', col:'#ff6600' },
+    { flag:'🌏', name:'Sør-Kinahavet',    score:62, trend:'▲', col:'#ffd600' },
+    { flag:'🇮🇷', name:'Iran/US',          score:55, trend:'→', col:'#ffd600' },
+    { flag:'🇰🇵', name:'Nord-Korea',       score:41, trend:'→', col:'#88dd00' },
+  ];
+  document.getElementById('geo-risk').innerHTML = risks.map(r=>`
+    <div class="geo-row">
+      <div class="geo-flag">${r.flag}</div>
+      <div class="geo-name">${r.name}</div>
+      <div class="geo-bar-wrap"><div class="geo-bar" style="width:${r.score}%;background:${r.col}88"></div></div>
+      <div class="geo-score" style="color:${r.col}">${r.score}</div>
+      <div class="geo-trend" style="color:${r.col}">${r.trend}</div>
+    </div>`).join('');
+}
+
+function renderMacroSnap() {
+  const snap = [
+    { key:'US CPI (mars)',  val:'3,5%',  chg:'+0,1%', cls:'dn' },
+    { key:'EU CPI (mars)',  val:'2,4%',  chg:'-0,2%', cls:'up' },
+    { key:'NO KPI (mars)',  val:'3,8%',  chg:'-0,1%', cls:'up' },
+    { key:'Fed Funds Rate', val:'5,25%', chg:'—',     cls:'flat' },
+    { key:'ECB rente',      val:'3,75%', chg:'-0,25%',cls:'up' },
+    { key:'NB styringsrente',val:'4,50%',chg:'—',     cls:'flat' },
+    { key:'10Y US Treasury',val:'4,62%', chg:'+0,04%',cls:'dn' },
+    { key:'USD Index (DXY)',val:'104,2', chg:'-0,3%', cls:'up' },
+    { key:'VIX',            val:'18,4',  chg:'-1,2',  cls:'up' },
+  ];
+  document.getElementById('macro-snap').innerHTML = snap.map(s=>`
+    <div class="macro-row">
+      <div class="mr-key">${s.key}</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div class="mr-val">${s.val}</div>
+        <div class="mr-chg ${s.cls}">${s.chg}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderCalendar() {
+  const events = [
+    { time:'I dag 14:30', imp:'high',   title:'US Initial Jobless Claims',       sub:'Forventet: 215k' },
+    { time:'I dag 16:00', imp:'medium', title:'Norges Bank — Regionalt Nettverk', sub:'Kvartalrapport Q1' },
+    { time:'I morgen',    imp:'critical',title:'US Non-Farm Payrolls (april)',    sub:'Forventet: +185k' },
+    { time:'Mandag',      imp:'high',   title:'Kina BNP Q1 (endelig)',           sub:'Forventet: +5,1% YoY' },
+    { time:'Tirsdag',     imp:'high',   title:'US CPI (april)',                  sub:'Forventet: 3,4% YoY' },
+    { time:'Onsdag',      imp:'critical',title:'FOMC møtereferat',              sub:'Fed rentebeslutning' },
+    { time:'Torsdag',     imp:'medium', title:'ECB-tale — Lagarde',             sub:'Frankfurt Economic Forum' },
+  ];
+  const cols = { critical:'var(--red)', high:'var(--orange)', medium:'var(--yellow)', low:'var(--muted)' };
+  document.getElementById('event-cal').innerHTML = events.map(e=>`
+    <div class="cal-item">
+      <div class="ci-top">
+        <div class="ci-time">${e.time}</div>
+        <div class="ci-imp" style="background:${cols[e.imp]}"></div>
+        <div class="ci-title">${e.title}</div>
+      </div>
+      <div class="ci-sub">${e.sub}</div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+// TICKER TAPE
+// ─────────────────────────────────────────────────────────
+const TAPE_DATA = [
+  { sym:'OSEBX',  val:'1 428', chg:'+0,68%', up:true },
+  { sym:'EQNR',   val:'274,35',chg:'+1,42%', up:true },
+  { sym:'BTC',    val:'$84 210',chg:'+2,34%',up:true },
+  { sym:'BRENT',  val:'$72,18',chg:'+1,12%', up:true },
+  { sym:'USD/NOK',val:'10,77', chg:'-0,41%', up:false },
+  { sym:'VAR',    val:'34,82', chg:'+2,11%', up:true },
+  { sym:'NOD',    val:'187,40',chg:'-2,00%', up:false },
+  { sym:'BWLPG',  val:'88,10', chg:'+1,97%', up:true },
+  { sym:'KITRON', val:'38,20', chg:'+1,60%', up:true },
+  { sym:'TGS',    val:'107,60',chg:'+1,70%', up:true },
+  { sym:'ETH',    val:'$1 618',chg:'-1,82%', up:false },
+  { sym:'S&P500', val:'5 248', chg:'+0,29%', up:true },
+  { sym:'GOLD',   val:'$2 341',chg:'+0,54%', up:true },
+  { sym:'VIX',    val:'18,4',  chg:'-6,12%', up:false },
+  { sym:'EUR/NOK',val:'11,62', chg:'+0,18%', up:true },
+];
+
+function updateTape() {
+  const items = [...TAPE_DATA, ...TAPE_DATA]; // duplicate for infinite loop
+  document.getElementById('tape').innerHTML = items.map(t=>`
+    <div class="tape-item">
+      <span class="ti-sym">${t.sym}</span>
+      <span class="ti-val">${t.val}</span>
+      <span class="ti-chg ${t.up?'up':'dn'}">${t.chg}</span>
+    </div>`).join('');
+}
+
+function renderSourceList() {
+  const el = document.getElementById('source-list');
+  el.innerHTML = SOURCES.map(s=>`
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+      <div style="width:6px;height:6px;border-radius:50%;background:${loadedSources.has(s.id)?s.color:'var(--muted)'}"></div>
+      <span style="font-size:10px;color:${loadedSources.has(s.id)?'var(--dim)':'var(--muted)'}">
+        ${s.name}
+      </span>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+// CLOCK
+// ─────────────────────────────────────────────────────────
+function updateClock() {
+  document.getElementById('clock-display').textContent =
+    new Date().toLocaleTimeString('no-NO');
+  // Refresh article timestamps
+  if (allArticles.length) {
+    document.querySelectorAll('.nc-time').forEach((el,i) => {
+      if (allArticles[i]) el.textContent = formatTime(allArticles[i].pub);
+    });
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────────────────
+let toastT;
+function toast(msg) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ─────────────────────────────────────────────────────────
+// KEYBOARD
+// ─────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key==='r'||e.key==='R') { loadAllSources(); toast('Oppdaterer nyheter…'); }
+  if (e.key==='1') setCategory('alle',     document.querySelector('[data-cat="alle"]'));
+  if (e.key==='2') setCategory('breaking', document.querySelector('[data-cat="breaking"]'));
+  if (e.key==='3') setCategory('geopolitikk', document.querySelector('[data-cat="geopolitikk"]'));
+  if (e.key==='4') setCategory('økonomi',  document.querySelector('[data-cat="økonomi"]'));
+  if (e.key==='5') setCategory('energi',   document.querySelector('[data-cat="energi"]'));
+  if (e.key==='6') setCategory('marked',   document.querySelector('[data-cat="marked"]'));
+  if (e.key==='7') setCategory('norge',    document.querySelector('[data-cat="norge"]'));
+  if (e.key==='8') setCategory('krypto',   document.querySelector('[data-cat="krypto"]'));
+});
+
+// ─────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────
+(async () => {
+  updateTape();
+  drawFearGreed(46);
+  renderSentimentBars();
+  renderGeoRisk();
+  renderMacroSnap();
+  renderCalendar();
+  renderSourceList();
+  setInterval(updateClock, 1000);
+
+  await loadAllSources();
+
+  // Auto-refresh every 5 min
+  setInterval(() => {
+    loadAllSources();
+    toast('Feed oppdatert — ' + new Date().toLocaleTimeString('no-NO'));
+  }, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

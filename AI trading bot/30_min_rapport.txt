@@ -1,0 +1,17 @@
+========================================
+📈 30-MINUTTERS HANDELSRAPPORT 📉
+Tidspunkt: 2026-04-19 03:27:51
+========================================
+Start/Gjeldende Kasse: $100.0
+Aktiv Posisjon:        LONG
+Antall Kontrakter:     4.57
+Inngangspris:          $43.4530
+Gevinst/Tap (Live PnL):$0.2788
+
+Statistikk:
+- Totale trades:       0
+- Vinnende trades:     0
+- Tapende trades:      0
+- Realisert total PnL: $0.0000
+========================================
+Analysen ble utført helt automatisk av Reporter-agenten.

@@ -1,0 +1,25 @@
+{
+  "profile": "alpha",
+  "symbol_profiles": {
+    "ZECUSDT": "alpha",
+    "HYPEUSDT": "alpha",
+    "DOGEUSDT": "aggressive",
+    "TONUSDT": "aggressive"
+  },
+  "sideways_mode": "trend",
+  "top_candidate_rotation": true,
+  "alpha_plus": true,
+  "auto_tuning": false,
+  "preferred_regime": "trend_down",
+  "preferred_edge": "none",
+  "preferred_action": "LONG",
+  "preferred_setup": "markup|none|LONG",
+  "indicator_bias": "trend_long",
+  "equity_band": "200+",
+  "kill_switch": false,
+  "r_multiple_logging": true,
+  "alt_news_hunt_signal_only": false,
+  "devils_advocate_enabled": true,
+  "devils_advocate_strictness": 1,
+  "updated": 1780705789.9286857
+}
